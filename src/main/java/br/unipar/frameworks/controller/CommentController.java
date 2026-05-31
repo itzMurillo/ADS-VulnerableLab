@@ -2,15 +2,15 @@ package br.unipar.frameworks.controller;
 
 import br.unipar.frameworks.dto.CommentRequest;
 import br.unipar.frameworks.dto.CommentResponse;
+import br.unipar.frameworks.dto.PageResponse;
 import br.unipar.frameworks.model.Comment;
 import br.unipar.frameworks.model.Product;
 import br.unipar.frameworks.repository.CommentRepository;
 import br.unipar.frameworks.repository.ProductRepository;
+import br.unipar.frameworks.util.Pagination;
 import jakarta.validation.Valid;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/comments")
@@ -25,10 +25,13 @@ public class CommentController {
     }
 
     @GetMapping("/product/{productId}")
-    public List<CommentResponse> listByProduct(@PathVariable Long productId) {
-        return commentRepository.findByProductId(productId).stream()
-                .map(CommentResponse::from)
-                .toList();
+    public PageResponse<CommentResponse> listByProduct(
+            @PathVariable Long productId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return PageResponse.from(commentRepository.findByProductId(productId, Pagination.page(page, size, "id"))
+                .map(CommentResponse::from));
     }
 
     @PostMapping

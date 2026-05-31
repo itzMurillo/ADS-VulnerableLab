@@ -2,13 +2,13 @@ package br.unipar.frameworks.controller;
 
 import br.unipar.frameworks.dto.ProductRequest;
 import br.unipar.frameworks.dto.ProductResponse;
+import br.unipar.frameworks.dto.PageResponse;
 import br.unipar.frameworks.model.Product;
 import br.unipar.frameworks.repository.ProductRepository;
+import br.unipar.frameworks.util.Pagination;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/products")
@@ -21,10 +21,12 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<ProductResponse> listProducts() {
-        return productRepository.findAll().stream()
-                .map(ProductResponse::from)
-                .toList();
+    public PageResponse<ProductResponse> listProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return PageResponse.from(productRepository.findAll(Pagination.page(page, size, "id"))
+                .map(ProductResponse::from));
     }
 
     @PostMapping

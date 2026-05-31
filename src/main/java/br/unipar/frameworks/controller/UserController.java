@@ -1,14 +1,14 @@
 package br.unipar.frameworks.controller;
 
+import br.unipar.frameworks.dto.PageResponse;
 import br.unipar.frameworks.dto.UserResponse;
 import br.unipar.frameworks.model.User;
 import br.unipar.frameworks.repository.UserRepository;
+import br.unipar.frameworks.util.Pagination;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
@@ -22,10 +22,12 @@ public class UserController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public List<UserResponse> listUsers() {
-        return userRepository.findAll().stream()
-                .map(UserResponse::from)
-                .toList();
+    public PageResponse<UserResponse> listUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return PageResponse.from(userRepository.findAll(Pagination.page(page, size, "id"))
+                .map(UserResponse::from));
     }
 
     @GetMapping("/{id}")
@@ -39,20 +41,27 @@ public class UserController {
 
     @GetMapping("/search-safe")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<UserResponse> safeSearch(@RequestParam String term) {
-        return searchUsers(term);
+    public PageResponse<UserResponse> safeSearch(
+            @RequestParam String term,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return searchUsers(term, page, size);
     }
 
     @GetMapping("/search-unsafe")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<UserResponse> unsafeSearch(@RequestParam String term) {
-        return searchUsers(term);
+    public PageResponse<UserResponse> unsafeSearch(
+            @RequestParam String term,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return searchUsers(term, page, size);
     }
 
-    private List<UserResponse> searchUsers(String term) {
-        return userRepository.safeSearchByName(term).stream()
-                .map(UserResponse::from)
-                .toList();
+    private PageResponse<UserResponse> searchUsers(String term, int page, int size) {
+        return PageResponse.from(userRepository.safeSearchByName(term, Pagination.page(page, size, "id"))
+                .map(UserResponse::from));
     }
 
     private boolean isAdmin(Authentication authentication) {
